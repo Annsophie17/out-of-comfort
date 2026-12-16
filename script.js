@@ -1,0 +1,503 @@
+
+const FUNCTION_URL =
+  "https://srnaxnwlwzqwytbrenkc.supabase.co/functions/v1/ooc-join";
+
+const SUPABASE_KEY =
+  "sb_publishable_LfU3kV9H1ovk_ePJtpMamg_haCzrWCI";
+
+const PLAYER_TOKEN_KEY = "ooc_player_token";
+const PLAYER_DATA_KEY = "ooc_player_data";
+
+const challengeStart = new Date("2027-01-08T18:00:00+01:00");
+
+const api = async (body, options = {}) => {
+  const headers = {
+    apikey: SUPABASE_KEY,
+    ...options.headers,
+  };
+
+  const response = await fetch(FUNCTION_URL, {
+    method: "POST",
+    headers,
+    body,
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.error || "Something went wrong.");
+  }
+
+  return result;
+};
+
+async function postJSON(data, adminToken = null) {
+  const headers = { "Content-Type": "application/json" };
+
+  if (adminToken) {
+    headers.Authorization = `Bearer ${adminToken}`;
+  }
+
+  return api(JSON.stringify(data), { headers });
+}
+
+// COUNTDOWN
+const countdownFields = {
+  days: document.querySelector("#days"),
+  hours: document.querySelector("#hours"),
+  minutes: document.querySelector("#minutes"),
+  seconds: document.querySelector("#seconds"),
+};
+
+const countdownNote = document.querySelector("#countdown-note");
+
+function updateCountdown() {
+  const remaining = challengeStart.getTime() - Date.now();
+
+  if (Number.isNaN(remaining)) return;
+
+  if (remaining <= 0) {
+    Object.values(countdownFields).forEach((field) => {
+      if (field) field.textContent = "00";
+    });
+
+    if (countdownNote) countdownNote.textContent = "THE CHALLENGE IS LIVE";
+    return;
+  }
+
+  const seconds = Math.floor(remaining / 1000);
+
+  if (countdownFields.days) {
+    countdownFields.days.textContent =
+      String(Math.floor(seconds / 86400)).padStart(3, "0");
+  }
+
+  if (countdownFields.hours) {
+    countdownFields.hours.textContent =
+      String(Math.floor((seconds % 86400) / 3600)).padStart(2, "0");
+  }
+
+  if (countdownFields.minutes) {
+    countdownFields.minutes.textContent =
+      String(Math.floor((seconds % 3600) / 60)).padStart(2, "0");
+  }
+
+  if (countdownFields.seconds) {
+    countdownFields.seconds.textContent =
+      String(seconds % 60).padStart(2, "0");
+  }
+}
+
+updateCountdown();
+setInterval(updateCountdown, 1000);
+
+// JOIN DIALOG
+const joinDialog = document.querySelector(".join-dialog");
+const joinForm = document.querySelector("#join-form");
+const joinMessage = document.querySelector("#join-message");
+const accessCode = document.querySelector("#access-code");
+
+if (joinForm && accessCode) {
+  let nameInput = document.querySelector("#player-name");
+
+  if (!nameInput) {
+    nameInput = document.createElement("input");
+    nameInput.id = "player-name";
+    nameInput.name = "playerName";
+    nameInput.type = "text";
+    nameInput.placeholder = "Your player name";
+    nameInput.maxLength = 24;
+    nameInput.required = true;
+    nameInput.autocomplete = "nickname";
+    accessCode.parentElement.insertBefore(nameInput, accessCode);
+  }
+
+  document.querySelectorAll("[data-open-join]").forEach((button) => {
+    button.addEventListener("click", () => {
+      joinDialog?.showModal();
+      nameInput.focus();
+    });
+  });
+
+  document.querySelector("[data-close-join]")?.addEventListener("click", () => {
+    joinDialog?.close();
+  });
+
+  joinDialog?.addEventListener("click", (event) => {
+    if (event.target === joinDialog) joinDialog.close();
+  });
+
+  joinForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const displayName = nameInput.value.trim();
+    const code = accessCode.value.trim();
+
+    if (!displayName || !code) {
+      showJoinMessage("Please enter your name and challenge code.");
+      return;
+    }
+
+    const submitButton = joinForm.querySelector('[type="submit"]');
+    if (submitButton) submitButton.disabled = true;
+
+    showJoinMessage("Joining the challenge...");
+
+    try {
+      const result = await postJSON({
+        action: "join",
+        displayName,
+        accessCode: code,
+      });
+
+      localStorage.setItem(PLAYER_TOKEN_KEY, result.token);
+      localStorage.setItem(PLAYER_DATA_KEY, JSON.stringify(result.player));
+
+      showJoinMessage("You're in! Welcome to the challenge.");
+
+      setTimeout(() => {
+        joinDialog?.close();
+        renderPlayerArea();
+      }, 700);
+    } catch (error) {
+      showJoinMessage(error.message);
+    } finally {
+      if (submitButton) submitButton.disabled = false;
+    }
+  });
+}
+
+function showJoinMessage(message) {
+  if (joinMessage) {
+    joinMessage.textContent = message;
+    joinMessage.classList.add("is-notice");
+  }
+}
+
+// BASIC INTERFACE STYLES
+const extraStyles = document.createElement("style");
+
+extraStyles.textContent = `
+  .ooc-panel {
+    max-width: 900px;
+    margin: 40px auto;
+    padding: 24px;
+    border: 1px solid #273029;
+    border-radius: 16px;
+    background: #101511;
+    color: #f2f4ed;
+  }
+
+  .ooc-panel h2 { margin-top: 0; }
+
+  .ooc-panel input,
+  .ooc-panel button {
+    box-sizing: border-box;
+    margin: 6px 0;
+    padding: 12px;
+    border-radius: 8px;
+    font: inherit;
+  }
+
+  .ooc-panel input {
+    width: 100%;
+    color: #f2f4ed;
+    background: #080b09;
+    border: 1px solid #374151;
+  }
+
+  .ooc-panel button {
+    border: 0;
+    background: #c6fa54;
+    color: #080b09;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  .ooc-panel button:disabled { opacity: .5; }
+
+  .ooc-photo {
+    width: 100%;
+    max-height: 350px;
+    object-fit: contain;
+    border-radius: 10px;
+    background: #080b09;
+  }
+
+  .ooc-submission {
+    padding: 16px 0;
+    border-bottom: 1px solid #273029;
+  }
+
+  .ooc-muted { color: #929b91; }
+  .ooc-status { margin-top: 10px; }
+`;
+
+document.head.appendChild(extraStyles);
+
+// CREATE PLAYER AREA
+function createPanel(id, heading) {
+  let panel = document.getElementById(id);
+
+  if (!panel) {
+    panel = document.createElement("section");
+    panel.id = id;
+    panel.className = "ooc-panel";
+
+    const main = document.querySelector("main") || document.body;
+    main.appendChild(panel);
+  }
+
+  panel.innerHTML = `<h2>${heading}</h2>`;
+  return panel;
+}
+
+function renderPlayerArea() {
+  const token = localStorage.getItem(PLAYER_TOKEN_KEY);
+  const playerText = localStorage.getItem(PLAYER_DATA_KEY);
+
+  if (!token || !playerText) return;
+
+  let player;
+
+  try {
+    player = JSON.parse(playerText);
+  } catch {
+    return;
+  }
+
+  const panel = createPanel("ooc-player-area", "YOUR CHALLENGE");
+
+  const heading = document.createElement("p");
+  heading.textContent = `Welcome, ${player.display_name}!`;
+  panel.appendChild(heading);
+
+  const description = document.createElement("p");
+  description.className = "ooc-muted";
+  description.textContent =
+    "Upload a photo with someone who has agreed to be photographed. Each approved photo earns one point.";
+  panel.appendChild(description);
+
+  const form = document.createElement("form");
+  form.innerHTML = `
+    <label for="ooc-photo">Choose your photo</label>
+    <input id="ooc-photo" type="file" accept="image/jpeg,image/png,image/webp" required>
+
+    <label>
+      <input id="ooc-consent" type="checkbox" required>
+      I confirm that everyone shown has agreed to the photo being submitted for this challenge.
+    </label>
+
+    <button type="submit">SUBMIT PHOTO</button>
+    <p class="ooc-status" id="ooc-upload-status"></p>
+  `;
+
+  panel.appendChild(form);
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const file = form.querySelector("#ooc-photo").files[0];
+    const consent = form.querySelector("#ooc-consent").checked;
+    const status = form.querySelector("#ooc-upload-status");
+    const button = form.querySelector("button");
+
+    if (!file || !consent) return;
+
+    const data = new FormData();
+    data.append("action", "upload");
+    data.append("token", token);
+    data.append("consent", "true");
+    data.append("photo", file);
+
+    button.disabled = true;
+    status.textContent = "Uploading...";
+
+    try {
+      await api(data);
+      status.textContent = "Photo submitted! Waiting for admin approval.";
+      form.reset();
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  const logoutButton = document.createElement("button");
+  logoutButton.textContent = "LOG OUT";
+  logoutButton.addEventListener("click", () => {
+    localStorage.removeItem(PLAYER_TOKEN_KEY);
+    localStorage.removeItem(PLAYER_DATA_KEY);
+    panel.remove();
+  });
+
+  panel.appendChild(logoutButton);
+}
+
+renderPlayerArea();
+
+// LEADERBOARD
+async function loadLeaderboard() {
+  const container =
+    document.querySelector("#leaderboard-list") ||
+    document.querySelector(".leaderboard-list") ||
+    document.querySelector("#leaderboard");
+
+  if (!container) return;
+
+  try {
+    const result = await postJSON({ action: "leaderboard" });
+    container.innerHTML = "";
+
+    if (!result.leaderboard?.length) {
+      container.textContent = "No players yet. Be the first to join!";
+      return;
+    }
+
+    result.leaderboard.forEach((player, index) => {
+      const row = document.createElement("div");
+      row.className = "ooc-leaderboard-row";
+
+      const name = document.createElement("span");
+      name.textContent = `${index + 1}. ${player.name}`;
+
+      const points = document.createElement("strong");
+      points.textContent = `${player.points} PTS`;
+
+      row.append(name, points);
+      container.appendChild(row);
+    });
+  } catch (error) {
+    console.error("Leaderboard:", error);
+  }
+}
+
+loadLeaderboard();
+
+// ADMIN AREA
+function createAdminArea() {
+  const panel = createPanel("ooc-admin-area", "ADMIN ACCESS");
+
+  panel.innerHTML += `
+    <p class="ooc-muted">Sign in with your admin account.</p>
+    <form id="ooc-admin-login">
+      <input id="ooc-admin-email" type="email" placeholder="Admin email" required>
+      <input id="ooc-admin-password" type="password" placeholder="Password" required>
+      <button type="submit">SIGN IN</button>
+      <p id="ooc-admin-message" class="ooc-status"></p>
+    </form>
+    <div id="ooc-admin-submissions"></div>
+  `;
+
+  const loginForm = panel.querySelector("#ooc-admin-login");
+  const message = panel.querySelector("#ooc-admin-message");
+
+  loginForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    if (!window.supabase?.createClient) {
+      message.textContent = "Supabase library has not loaded.";
+      return;
+    }
+
+    const client = window.supabase.createClient(
+      "https://srnaxnwlwzqwytbrenkc.supabase.co",
+      SUPABASE_KEY
+    );
+
+    message.textContent = "Signing in...";
+
+    const { data, error } = await client.auth.signInWithPassword({
+      email: panel.querySelector("#ooc-admin-email").value,
+      password: panel.querySelector("#ooc-admin-password").value,
+    });
+
+    if (error || !data.session) {
+      message.textContent = error?.message || "Login failed.";
+      return;
+    }
+
+    message.textContent = "Signed in. Loading submissions...";
+    await loadAdminSubmissions(data.session.access_token);
+  });
+}
+
+async function loadAdminSubmissions(adminToken) {
+  const container = document.querySelector("#ooc-admin-submissions");
+  if (!container) return;
+
+  try {
+    const result = await postJSON(
+      { action: "admin-list" },
+      adminToken
+    );
+
+    container.innerHTML = "<h3>PHOTO SUBMISSIONS</h3>";
+
+    if (!result.submissions?.length) {
+      container.textContent = "No submissions yet.";
+      return;
+    }
+
+    result.submissions.forEach((submission) => {
+      const item = document.createElement("article");
+      item.className = "ooc-submission";
+
+      const name = document.createElement("p");
+      name.textContent =
+        submission.players?.display_name || "Unknown player";
+
+      const status = document.createElement("p");
+      status.className = "ooc-muted";
+      status.textContent = `Status: ${submission.status}`;
+
+      item.append(name, status);
+
+      if (submission.image_url) {
+        const image = document.createElement("img");
+        image.src = submission.image_url;
+        image.alt = "Private photo submission";
+        image.className = "ooc-photo";
+        item.appendChild(image);
+      }
+
+      if (submission.status === "pending") {
+        for (const choice of ["approved", "rejected"]) {
+          const button = document.createElement("button");
+          button.textContent = choice.toUpperCase();
+
+          button.addEventListener("click", async () => {
+            button.disabled = true;
+
+            try {
+              await postJSON(
+                {
+                  action: "admin-moderate",
+                  submissionId: submission.id,
+                  status: choice,
+                },
+                adminToken
+              );
+
+              await loadAdminSubmissions(adminToken);
+              await loadLeaderboard();
+            } catch (error) {
+              alert(error.message);
+              button.disabled = false;
+            }
+          });
+
+          item.appendChild(button);
+        }
+      }
+
+      container.appendChild(item);
+    });
+  } catch (error) {
+    container.textContent = error.message;
+  }
+}
+
+// Admin area is available at the bottom of the page.
+createAdminArea();

@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Step out. Connect. Win. Join the OUT OF COMFORT festival challenge."
+    />
+    <meta name="theme-color" content="#080b09" />
+    <title>OUT OF COMFORT — Step out. Connect. Win.</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+<script src="script.js" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="site-header">
+        <a class="wordmark" href="#home" aria-label="Out of Comfort home">
+          <span class="wordmark-mark" aria-hidden="true">O<span>↗</span></span>
+          <span>OOC<span class="wordmark-period">.</span></span>
+        </a>
+        <a class="header-link" href="#leaderboard">
+          <span class="live-dot" aria-hidden="true"></span>
+          THE CHALLENGE
+        </a>
+      </header>
+
+      <main id="home">
+        <section class="hero" aria-labelledby="hero-title">
+          <div class="hero-copy">
+            <p class="eyebrow"><span>01</span> THE FESTIVAL SOCIAL GAME</p>
+            <h1 id="hero-title">OUT OF<br /><span>COMFORT</span></h1>
+            <p class="hero-tagline">STEP OUT. CONNECT. WIN.</p>
+            <p class="hero-description">
+              Your next festival story starts with someone you haven’t met yet.
+              Take the challenge, make a connection, and make it count.
+            </p>
+            <button class="button button-primary" type="button" data-open-join>
+              JOIN THE CHALLENGE
+              <span class="button-arrow" aria-hidden="true">↗</span>
+            </button>
+            <p class="hero-footnote"><span aria-hidden="true">↳</span> ALL IT TAKES IS ONE HELLO</p>
+          </div>
+
+          <div class="hero-art" aria-label="Illustration of two festival-goers connecting">
+            <div class="art-orbit orbit-one"></div>
+            <div class="art-orbit orbit-two"></div>
+            <div class="art-crosshair crosshair-one" aria-hidden="true">+</div>
+            <div class="art-crosshair crosshair-two" aria-hidden="true">+</div>
+            <div class="art-label art-label-top">OUT THERE / TOGETHER</div>
+            <div class="connection-line" aria-hidden="true"></div>
+            <div class="person person-left" aria-hidden="true">
+              <div class="person-head"></div>
+              <div class="person-body"></div>
+              <div class="person-arm"></div>
+            </div>
+            <div class="person person-right" aria-hidden="true">
+              <div class="person-head"></div>
+              <div class="person-body"></div>
+              <div class="person-arm"></div>
+            </div>
+            <div class="art-spark spark-one" aria-hidden="true">✳</div>
+            <div class="art-spark spark-two" aria-hidden="true">✳</div>
+            <div class="art-label art-label-bottom"><span>01 — 05</span> SAY HELLO</div>
+            <div class="art-stamp" aria-hidden="true">NO<br />AWKWARD<br />SMALL TALK</div>
+          </div>
+        </section>
+
+        <section class="challenge-strip" aria-label="How the challenge works">
+          <div class="strip-cell strip-intro">
+            <span class="strip-index">THE MISSION</span>
+            <span>BREAK THE ICE.<br />MAKE THE MOMENT.</span>
+          </div>
+          <div class="strip-cell">
+            <span class="strip-icon" aria-hidden="true">◎</span>
+            <span class="strip-step">01 / CONNECT</span>
+            <span class="strip-detail">Meet someone new</span>
+          </div>
+          <div class="strip-cell">
+            <span class="strip-icon" aria-hidden="true">▧</span>
+            <span class="strip-step">02 / CAPTURE</span>
+            <span class="strip-detail">Share your moment</span>
+          </div>
+          <div class="strip-cell">
+            <span class="strip-icon" aria-hidden="true">↗</span>
+            <span class="strip-step">03 / CLIMB</span>
+            <span class="strip-detail">Earn points together</span>
+          </div>
+        </section>
+
+        <section class="lower-grid">
+          <section class="countdown panel" aria-labelledby="countdown-title">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow"><span>02</span> GET READY</p>
+                <h2 id="countdown-title">TIME TO<br />STEP OUT<span class="accent">.</span></h2>
+              </div>
+              <span class="panel-tag">COUNTDOWN</span>
+            </div>
+            <div class="timer" aria-label="Countdown to the challenge">
+              <div class="timer-unit"><span id="days">---</span><span>DAYS</span></div>
+              <span class="timer-colon" aria-hidden="true">:</span>
+              <div class="timer-unit"><span id="hours">--</span><span>HRS</span></div>
+              <span class="timer-colon" aria-hidden="true">:</span>
+              <div class="timer-unit"><span id="minutes">--</span><span>MIN</span></div>
+              <span class="timer-colon" aria-hidden="true">:</span>
+              <div class="timer-unit"><span id="seconds">--</span><span>SEC</span></div>
+            </div>
+            <p class="countdown-note" id="countdown-note">CHALLENGE START DATE TO BE ANNOUNCED</p>
+          </section>
+
+          <section class="leaderboard panel" id="leaderboard" aria-labelledby="leaderboard-title">
+            <div class="section-heading leaderboard-heading">
+              <div>
+                <p class="eyebrow"><span>03</span> THE CROWD</p>
+                <h2 id="leaderboard-title">LEADERBOARD<span class="accent">.</span></h2>
+              </div>
+              <span class="panel-tag">PREVIEW</span>
+            </div>
+            <div class="leaderboard-list" aria-label="Sample leaderboard">
+              <div class="leaderboard-row">
+                <span class="rank">01</span>
+                <span class="rank-avatar avatar-lime" aria-hidden="true">M</span>
+                <span class="player-name">MAYA R.</span>
+                <span class="score">12 <small>PTS</small></span>
+              </div>
+              <div class="leaderboard-row">
+                <span class="rank">02</span>
+                <span class="rank-avatar avatar-purple" aria-hidden="true">J</span>
+                <span class="player-name">JAMIE K.</span>
+                <span class="score">09 <small>PTS</small></span>
+              </div>
+              <div class="leaderboard-row">
+                <span class="rank">03</span>
+                <span class="rank-avatar avatar-orange" aria-hidden="true">A</span>
+                <span class="player-name">ALEX T.</span>
+                <span class="score">07 <small>PTS</small></span>
+              </div>
+            </div>
+            <p class="demo-note"><span aria-hidden="true">✳</span> SAMPLE PLAYERS — SCORES ARE FOR PREVIEW ONLY</p>
+          </section>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <a class="wordmark footer-wordmark" href="#home">
+          <span class="wordmark-mark" aria-hidden="true">O<span>↗</span></span>
+          <span>OOC<span class="wordmark-period">.</span></span>
+        </a>
+        <span>MAKE THE FIRST MOVE.</span>
+        <span>© OUT OF COMFORT</span>
+      </footer>
+    </div>
+
+    <dialog class="join-dialog" aria-labelledby="join-title">
+      <form class="join-form" id="join-form">
+        <button class="dialog-close" type="button" aria-label="Close dialog" data-close-join>×</button>
+        <p class="eyebrow"><span>READY?</span> YOUR MOVE</p>
+        <h2 id="join-title">YOU IN<span class="accent">?</span></h2>
+        <p class="dialog-copy">Enter your festival access code to get started.</p>
+       <label for="player-name">PLAYER NAME</label>
+<input
+  id="player-name"
+  name="player-name"
+  type="text"
+  maxlength="24"
+  placeholder="Your player name"
+  required
+/>
+
+<label for="access-code">ACCESS CODE</label>
+<input
+  id="access-code"
+  name="access-code"
+  type="text"
+  inputmode="text"
+  autocomplete="off"
+  maxlength="12"
+  placeholder="e.g. FEST26"
+  aria-describedby="join-message"
+  required
+/>
+        <button class="button button-primary dialog-submit" type="submit">
+          CONTINUE <span class="button-arrow" aria-hidden="true">↗</span>
+        </button>
+        <p class="join-message" id="join-message" role="status" aria-live="polite">
+  Enter your player name and challenge access code to join.
+</p>
+      </form>
+    </dialog>
+  </body>
+</html>
