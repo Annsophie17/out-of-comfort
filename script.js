@@ -252,6 +252,7 @@ extraStyles.textContent = `
 
 document.head.appendChild(extraStyles);
 
+
 // CREATE PLAYER AREA
 function createPanel(id, heading) {
   let panel = document.getElementById(id);
@@ -269,47 +270,151 @@ function createPanel(id, heading) {
   return panel;
 }
 
-function renderPlayerArea() {
+async function renderPlayerArea() {
   const token = localStorage.getItem(PLAYER_TOKEN_KEY);
   const playerText = localStorage.getItem(PLAYER_DATA_KEY);
 
-  if (!token || !playerText) return;
+  const panel = createPanel("ooc-player-area", "YOUR CHALLENGE");
 
-  let player;
-
-  try {
-    player = JSON.parse(playerText);
-  } catch {
+  if (!token || !playerText) {
+    panel.innerHTML = `
+      <h2>PLAYER LOGIN</h2>
+      <p>You are not logged in yet.</p>
+      <a href="index.html">Return to the homepage</a>
+    `;
     return;
   }
 
-  const panel = createPanel("ooc-player-area", "YOUR CHALLENGE");
+  let savedPlayer;
 
-  const heading = document.createElement("p");
-  heading.textContent = `Welcome, ${player.display_name}!`;
-  panel.appendChild(heading);
+  try {
+    savedPlayer = JSON.parse(playerText);
+  } catch {
+    panel.textContent = "Could not load player information.";
+    return;
+  }
 
-  const description = document.createElement("p");
-  description.className = "ooc-muted";
-  description.textContent =
-    "Upload a photo with someone who has agreed to be photographed. Each approved photo earns one point.";
-  panel.appendChild(description);
+  panel.innerHTML = `
+    <h2>YOUR CHALLENGE</h2>
+    <p id="ooc-player-welcome"></p>
 
-  const form = document.createElement("form");
-  form.innerHTML = `
-    <label for="ooc-photo">Choose your photo</label>
-    <input id="ooc-photo" type="file" accept="image/jpeg,image/png,image/webp" required>
+    <div id="ooc-player-stats"></div>
 
-    <label>
-      <input id="ooc-consent" type="checkbox" required>
-      I confirm that everyone shown has agreed to the photo being submitted for this challenge.
-    </label>
+    <h3>MY PHOTOS</h3>
+    <div id="ooc-player-photos">
+      <p class="ooc-muted">Loading your photos...</p>
+    </div>
 
-    <button type="submit">SUBMIT PHOTO</button>
-    <p class="ooc-status" id="ooc-upload-status"></p>
+    <h3>UPLOAD A PHOTO</h3>
+    <p class="ooc-muted">
+      Upload a photo with someone who has agreed to be photographed.
+      Each approved photo earns one point.
+    </p>
+
+    <form id="ooc-player-upload">
+      <label for="ooc-photo">Choose your photo</label>
+      <input id="ooc-photo" type="file"
+        accept="image/jpeg,image/png,image/webp" required>
+
+      <label>
+        <input id="ooc-consent" type="checkbox" required>
+        I confirm that everyone shown has agreed to the photo
+        being submitted for this challenge.
+      </label>
+
+      <button type="submit">SUBMIT PHOTO</button>
+      <p class="ooc-status" id="ooc-upload-status"></p>
+    </form>
+
+    <button type="button" id="ooc-player-logout">LOG OUT</button>
   `;
 
-  panel.appendChild(form);
+  const welcome = panel.querySelector("#ooc-player-welcome");
+  const statsContainer = panel.querySelector("#ooc-player-stats");
+  const photosContainer = panel.querySelector("#ooc-player-photos");
+
+  welcome.textContent = `Welcome, ${savedPlayer.display_name}!`;
+
+  async function loadDashboard() {
+    try {
+      const result = await postJSON({
+        action: "player-dashboard",
+        token: token
+      });
+
+      const player = result.player || savedPlayer;
+      const stats = result.stats || {};
+      const photos = stats.photos || {};
+
+      welcome.textContent = `Welcome, ${player.display_name || savedPlayer.display_name}!`;
+
+      statsContainer.innerHTML = `
+        <div class="ooc-stat-grid">
+          <div class="ooc-stat">
+            <strong>${Number(stats.points) || 0}</strong>
+            <span>POINTS</span>
+          </div>
+          <div class="ooc-stat">
+            <strong>${Number(photos.total) || 0}</strong>
+            <span>PHOTOS UPLOADED</span>
+          </div>
+          <div class="ooc-stat">
+            <strong>${Number(photos.approved) || 0}</strong>
+            <span>APPROVED</span>
+          </div>
+          <div class="ooc-stat">
+            <strong>${Number(photos.pending) || 0}</strong>
+            <span>PENDING</span>
+          </div>
+        </div>
+      `;
+
+      photosContainer.innerHTML = "";
+
+      if (!result.submissions || result.submissions.length === 0) {
+        photosContainer.innerHTML =
+          '<p class="ooc-muted">You have not uploaded any photos yet.</p>';
+        return;
+      }
+
+      result.submissions.forEach((submission) => {
+        const item = document.createElement("article");
+        item.className = "ooc-submission";
+
+        const status = document.createElement("p");
+        status.className = "ooc-muted";
+        status.textContent =
+          `Status: ${submission.status.toUpperCase()}`;
+
+        item.appendChild(status);
+
+        if (submission.image_url) {
+          const image = document.createElement("img");
+          image.src = submission.image_url;
+          image.alt = "Your submitted photo";
+          image.className = "ooc-photo";
+          item.appendChild(image);
+        }
+
+        if (submission.date) {
+          const date = document.createElement("p");
+          date.className = "ooc-muted";
+          date.textContent = new Date(submission.date).toLocaleDateString();
+          item.appendChild(date);
+        }
+
+        photosContainer.appendChild(item);
+      });
+
+    } catch (error) {
+      photosContainer.textContent =
+        `Could not load dashboard: ${error.message}`;
+    }
+  }
+
+  await loadDashboard();
+
+  const form = panel.querySelector("#ooc-player-upload");
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -334,6 +439,7 @@ function renderPlayerArea() {
       await api(data);
       status.textContent = "Photo submitted! Waiting for admin approval.";
       form.reset();
+      await loadDashboard();
     } catch (error) {
       status.textContent = error.message;
     } finally {
@@ -341,20 +447,21 @@ function renderPlayerArea() {
     }
   });
 
-  const logoutButton = document.createElement("button");
-  logoutButton.textContent = "LOG OUT";
-  logoutButton.addEventListener("click", () => {
+  panel.querySelector("#ooc-player-logout").addEventListener("click", () => {
     localStorage.removeItem(PLAYER_TOKEN_KEY);
     localStorage.removeItem(PLAYER_DATA_KEY);
-    panel.remove();
+    panel.innerHTML = `
+      <h2>LOGGED OUT</h2>
+      <p>You have successfully logged out.</p>
+      <a href="index.html">Return to homepage</a>
+    `;
   });
-
-  panel.appendChild(logoutButton);
 }
 
 if (document.body.dataset.page === "player") {
   renderPlayerArea();
 }
+
 
 // LEADERBOARD
 async function loadLeaderboard() {
