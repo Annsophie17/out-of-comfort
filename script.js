@@ -8,6 +8,24 @@ const SUPABASE_KEY =
 const PLAYER_TOKEN_KEY = "ooc_player_token";
 const PLAYER_DATA_KEY = "ooc_player_data";
 
+// THREE-DOT MENU
+document.querySelectorAll("[data-menu-toggle]").forEach((button) => {
+  const menu = document.querySelector("[data-site-menu]");
+
+  button.addEventListener("click", () => {
+    const isOpen = button.getAttribute("aria-expanded") === "true";
+    button.setAttribute("aria-expanded", String(!isOpen));
+    menu.hidden = isOpen;
+  });
+
+  document.addEventListener("click", (event) => {
+    if (!event.target.closest(".site-menu-wrap")) {
+      button.setAttribute("aria-expanded", "false");
+      menu.hidden = true;
+    }
+  });
+});
+
 const challengeStart = new Date("2027-01-08T18:00:00+01:00");
 
 const api = async (body, options = {}) => {
@@ -156,9 +174,8 @@ if (joinForm && accessCode) {
       showJoinMessage("You're in! Welcome to the challenge.");
 
       setTimeout(() => {
-        joinDialog?.close();
-        renderPlayerArea();
-      }, 700);
+  window.location.href = "player.html";
+}, 700);
     } catch (error) {
       showJoinMessage(error.message);
     } finally {
@@ -335,7 +352,9 @@ function renderPlayerArea() {
   panel.appendChild(logoutButton);
 }
 
-renderPlayerArea();
+if (document.body.dataset.page === "player") {
+  renderPlayerArea();
+}
 
 // LEADERBOARD
 async function loadLeaderboard() {
@@ -499,5 +518,6 @@ async function loadAdminSubmissions(adminToken) {
   }
 }
 
-// Admin area is available at the bottom of the page.
-createAdminArea();
+if (document.body.dataset.page === "admin") {
+  createAdminArea();
+}
