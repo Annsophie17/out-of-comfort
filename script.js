@@ -248,6 +248,44 @@ extraStyles.textContent = `
 
   .ooc-muted { color: #929b91; }
   .ooc-status { margin-top: 10px; }
+  
+.ooc-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+  margin: 24px 0;
+}
+
+.ooc-stat {
+  padding: 20px;
+  background: #151c16;
+  border: 1px solid #273029;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ooc-stat strong {
+  font-size: 30px;
+  color: #c6fa54;
+}
+
+.ooc-stat span {
+  font-family: "DM Mono", monospace;
+  font-size: 11px;
+  color: #929b91;
+  letter-spacing: 1px;
+}
+
+.ooc-submission {
+  max-width: 420px;
+}
+
+.ooc-submission img {
+  display: block;
+  margin-top: 12px;
+}
 `;
 
 document.head.appendChild(extraStyles);
