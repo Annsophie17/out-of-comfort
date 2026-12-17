@@ -551,7 +551,8 @@ function createAdminArea() {
       <button type="submit">SIGN IN</button>
       <p id="ooc-admin-message" class="ooc-status"></p>
     </form>
-    <div id="ooc-admin-submissions"></div>
+   <div id="ooc-admin-players"></div>
+<div id="ooc-admin-submissions"></div>
   `;
 
   const loginForm = panel.querySelector("#ooc-admin-login");
@@ -583,10 +584,180 @@ function createAdminArea() {
     }
 
     message.textContent = "Signed in. Loading submissions...";
-    await loadAdminSubmissions(data.session.access_token);
   });
 }
+async function loadAdminPlayers(adminToken) {
+  const container = document.querySelector("#ooc-admin-players");
+  if (!container) return;
 
+  container.innerHTML = `
+    <h3>REGISTERED PLAYERS</h3>
+    <p class="ooc-muted">Loading players...</p>
+  `;
+
+  try {
+    const result = await postJSON(
+      { action: "admin-players" },
+      adminToken
+    );
+
+    container.innerHTML = "<h3>REGISTERED PLAYERS</h3>";
+
+    if (!result.players?.length) {
+      container.textContent = "No players registered yet.";
+      return;
+    }
+
+    result.players.forEach((player, index) => {
+      const card = document.createElement("article");
+      card.className = "ooc-submission";
+
+      const name = document.createElement("h4");
+      name.textContent = `${index + 1}. ${player.display_name}`;
+
+      const points = document.createElement("p");
+      points.innerHTML = `<strong>${Number(player.points) || 0} POINTS</strong>`;
+
+      const photos = document.createElement("p");
+      photos.className = "ooc-muted";
+      photos.textContent =
+        `Photos: ${player.photos.total} total · ` +
+        `${player.photos.approved} approved · ` +
+        `${player.photos.pending} pending · ` +
+        `${player.photos.rejected} rejected`;
+
+      const status = document.createElement("p");
+      status.textContent = player.is_kicked
+        ? "STATUS: KICKED"
+        : "STATUS: ACTIVE";
+
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = player.is_kicked
+        ? "RESTORE PLAYER"
+        : "KICK PLAYER";
+
+      button.addEventListener("click", async () => {
+        const kicked = !player.is_kicked;
+
+        const confirmed = confirm(
+          kicked
+            ? `Do you really want to kick ${player.display_name}?`
+            : `Do you want to restore ${player.display_name}?`
+        );
+
+        if (!confirmed) return;
+
+        button.disabled = true;
+
+        try {
+          await postJSON({
+            action: "admin-player-status",
+            playerId: player.id,
+            kicked
+          }, adminToken);
+
+          await loadAdminPlayers(adminToken);
+        } catch (error) {
+          alert(error.message);
+          button.disabled = false;
+        }
+      });
+
+      card.append(name, points, photos, status, button);
+      container.appendChild(card);
+    });
+  } catch (error) {
+    container.textContent =
+      `Could not load players: ${error.message}`;
+  }
+}
+async function loadAdminPlayers(adminToken) {
+  const container = document.querySelector("#ooc-admin-players");
+  if (!container) return;
+
+  container.innerHTML = `
+    <h3>REGISTERED PLAYERS</h3>
+    <p class="ooc-muted">Loading players...</p>
+  `;
+
+  try {
+    const result = await postJSON(
+      { action: "admin-players" },
+      adminToken
+    );
+
+    container.innerHTML = "<h3>REGISTERED PLAYERS</h3>";
+
+    if (!result.players?.length) {
+      container.textContent = "No players registered yet.";
+      return;
+    }
+
+    result.players.forEach((player, index) => {
+      const card = document.createElement("article");
+      card.className = "ooc-submission";
+
+      const name = document.createElement("h4");
+      name.textContent = `${index + 1}. ${player.display_name}`;
+
+      const points = document.createElement("p");
+      points.innerHTML = `<strong>${Number(player.points) || 0} POINTS</strong>`;
+
+      const photos = document.createElement("p");
+      photos.className = "ooc-muted";
+      photos.textContent =
+        `Photos: ${player.photos.total} total · ` +
+        `${player.photos.approved} approved · ` +
+        `${player.photos.pending} pending · ` +
+        `${player.photos.rejected} rejected`;
+
+      const status = document.createElement("p");
+      status.textContent = player.is_kicked
+        ? "STATUS: KICKED"
+        : "STATUS: ACTIVE";
+
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = player.is_kicked
+        ? "RESTORE PLAYER"
+        : "KICK PLAYER";
+
+      button.addEventListener("click", async () => {
+        const kicked = !player.is_kicked;
+
+        const confirmed = confirm(
+          kicked
+            ? `Do you really want to kick ${player.display_name}?`
+            : `Do you want to restore ${player.display_name}?`
+        );
+
+        if (!confirmed) return;
+
+        button.disabled = true;
+
+        try {
+          await postJSON({
+            action: "admin-player-status",
+            playerId: player.id,
+            kicked
+          }, adminToken);
+
+          await loadAdminPlayers(adminToken);
+        } catch (error) {
+          alert(error.message);
+          button.disabled = false;
+        }
+      });
+
+      card.append(name, points, photos, status, button);
+      container.appendChild(card);
+    });
+  } catch (error) {
+    container.textContent =
+      `Could not load players: ${error.message}`;
+  }
+}
 async function loadAdminSubmissions(adminToken) {
   const container = document.querySelector("#ooc-admin-submissions");
   if (!container) return;
