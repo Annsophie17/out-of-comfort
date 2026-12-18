@@ -539,6 +539,7 @@ async function loadLeaderboard() {
 
 loadLeaderboard();
 
+
 // ADMIN AREA
 function createAdminArea() {
   const panel = createPanel("ooc-admin-area", "ADMIN ACCESS");
@@ -551,8 +552,8 @@ function createAdminArea() {
       <button type="submit">SIGN IN</button>
       <p id="ooc-admin-message" class="ooc-status"></p>
     </form>
-   <div id="ooc-admin-players"></div>
-<div id="ooc-admin-submissions"></div>
+    <div id="ooc-admin-players"></div>
+    <div id="ooc-admin-submissions"></div>
   `;
 
   const loginForm = panel.querySelector("#ooc-admin-login");
@@ -573,48 +574,40 @@ function createAdminArea() {
 
     message.textContent = "Signing in...";
 
-    const { data, error } = await client.auth.signInWithPassword({
-      email: panel.querySelector("#ooc-admin-email").value,
-      password: panel.querySelector("#ooc-admin-password").value,
-    });
-
-    if (error || !data.session) {
-      message.textContent = error?.message || "Login failed.";
-      return;
-    }
-
-    message.textContent = "Signed in. Loading submissions...";
-  });
-}
-          await loadAdminPlayers(adminToken);
-        } catch (error) {
-          alert(error.message);
-          button.disabled = false;
-        }
+    try {
+      const { data, error } = await client.auth.signInWithPassword({
+        email: panel.querySelector("#ooc-admin-email").value,
+        password: panel.querySelector("#ooc-admin-password").value,
       });
 
-      card.append(name, points, photos, status, button);
-      container.appendChild(card);
-    });
-  } catch (error) {
-    container.textContent =
-      `Could not load players: ${error.message}`;
-  }
+      if (error || !data.session) {
+        message.textContent = error?.message || "Login failed.";
+        return;
+      }
+
+      const adminToken = data.session.access_token;
+      message.textContent = "Loading admin area...";
+
+      await Promise.all([
+        loadAdminPlayers(adminToken),
+        loadAdminSubmissions(adminToken)
+      ]);
+
+      message.textContent = "Admin area loaded.";
+    } catch (error) {
+      message.textContent = error.message;
+    }
+  });
 }
+
 async function loadAdminPlayers(adminToken) {
   const container = document.querySelector("#ooc-admin-players");
   if (!container) return;
 
-  container.innerHTML = `
-    <h3>REGISTERED PLAYERS</h3>
-    <p class="ooc-muted">Loading players...</p>
-  `;
+  container.innerHTML = "<h3>REGISTERED PLAYERS</h3><p>Loading...</p>";
 
   try {
-    const result = await postJSON(
-      { action: "admin-players" },
-      adminToken
-    );
+    const result = await postJSON({ action: "admin-players" }, adminToken);
 
     container.innerHTML = "<h3>REGISTERED PLAYERS</h3>";
 
@@ -631,37 +624,28 @@ async function loadAdminPlayers(adminToken) {
       name.textContent = `${index + 1}. ${player.display_name}`;
 
       const points = document.createElement("p");
-      points.innerHTML = `<strong>${Number(player.points) || 0} POINTS</strong>`;
+      points.textContent = `${Number(player.points) || 0} POINTS`;
 
-      const photos = document.createElement("p");
-      photos.className = "ooc-muted";
-      photos.textContent =
-        `Photos: ${player.photos.total} total · ` +
-        `${player.photos.approved} approved · ` +
-        `${player.photos.pending} pending · ` +
-        `${player.photos.rejected} rejected`;
+      const photos = player.photos || {};
+      const photoInfo = document.createElement("p");
+      photoInfo.textContent =
+        `Photos: ${photos.total || 0} total · ${photos.approved || 0} approved · ${photos.pending || 0} pending · ${photos.rejected || 0} rejected`;
 
       const status = document.createElement("p");
-      status.textContent = player.is_kicked
-        ? "STATUS: KICKED"
-        : "STATUS: ACTIVE";
+      status.textContent = player.is_kicked ? "STATUS: KICKED" : "STATUS: ACTIVE";
 
       const button = document.createElement("button");
       button.type = "button";
-      button.textContent = player.is_kicked
-        ? "RESTORE PLAYER"
-        : "KICK PLAYER";
+      button.textContent = player.is_kicked ? "RESTORE PLAYER" : "KICK PLAYER";
 
       button.addEventListener("click", async () => {
         const kicked = !player.is_kicked;
 
-        const confirmed = confirm(
+        if (!confirm(
           kicked
             ? `Do you really want to kick ${player.display_name}?`
             : `Do you want to restore ${player.display_name}?`
-        );
-
-        if (!confirmed) return;
+        )) return;
 
         button.disabled = true;
 
@@ -679,23 +663,22 @@ async function loadAdminPlayers(adminToken) {
         }
       });
 
-      card.append(name, points, photos, status, button);
+      card.append(name, points, photoInfo, status, button);
       container.appendChild(card);
     });
   } catch (error) {
-    container.textContent =
-      `Could not load players: ${error.message}`;
+    container.textContent = `Could not load players: ${error.message}`;
   }
 }
+
 async function loadAdminSubmissions(adminToken) {
   const container = document.querySelector("#ooc-admin-submissions");
   if (!container) return;
 
+  container.innerHTML = "<h3>PHOTO SUBMISSIONS</h3><p>Loading...</p>";
+
   try {
-    const result = await postJSON(
-      { action: "admin-list" },
-      adminToken
-    );
+    const result = await postJSON({ action: "admin-list" }, adminToken);
 
     container.innerHTML = "<h3>PHOTO SUBMISSIONS</h3>";
 
@@ -709,11 +692,9 @@ async function loadAdminSubmissions(adminToken) {
       item.className = "ooc-submission";
 
       const name = document.createElement("p");
-      name.textContent =
-        submission.players?.display_name || "Unknown player";
+      name.textContent = submission.players?.display_name || "Unknown player";
 
       const status = document.createElement("p");
-      status.className = "ooc-muted";
       status.textContent = `Status: ${submission.status}`;
 
       item.append(name, status);
@@ -735,17 +716,14 @@ async function loadAdminSubmissions(adminToken) {
             button.disabled = true;
 
             try {
-              await postJSON(
-                {
-                  action: "admin-moderate",
-                  submissionId: submission.id,
-                  status: choice,
-                },
-                adminToken
-              );
+              await postJSON({
+                action: "admin-moderate",
+                submissionId: submission.id,
+                status: choice
+              }, adminToken);
 
               await loadAdminSubmissions(adminToken);
-              await loadLeaderboard();
+              await loadAdminPlayers(adminToken);
             } catch (error) {
               alert(error.message);
               button.disabled = false;
@@ -759,10 +737,11 @@ async function loadAdminSubmissions(adminToken) {
       container.appendChild(item);
     });
   } catch (error) {
-    container.textContent = error.message;
+    container.textContent = `Could not load submissions: ${error.message}`;
   }
 }
 
 if (document.body.dataset.page === "admin") {
   createAdminArea();
 }
+
