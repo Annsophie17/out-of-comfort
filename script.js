@@ -609,14 +609,20 @@ async function loadAdminPlayers(adminToken) {
   try {
     const result = await postJSON({ action: "admin-players" }, adminToken);
 
-    container.innerHTML = "<h3>REGISTERED PLAYERS</h3>";
+    container.innerHTML = "";
+
+    // REGISTERED PLAYERS
+    const registeredHeading = document.createElement("h3");
+    registeredHeading.textContent = "REGISTERED PLAYERS";
+    container.appendChild(registeredHeading);
 
     if (!result.players?.length) {
-      container.textContent = "No players registered yet.";
-      return;
+      const empty = document.createElement("p");
+      empty.textContent = "No players registered yet.";
+      container.appendChild(empty);
     }
 
-    result.players.forEach((player, index) => {
+    result.players?.forEach((player, index) => {
       const card = document.createElement("article");
       card.className = "ooc-submission";
 
@@ -632,20 +638,16 @@ async function loadAdminPlayers(adminToken) {
         `Photos: ${photos.total || 0} total · ${photos.approved || 0} approved · ${photos.pending || 0} pending · ${photos.rejected || 0} rejected`;
 
       const status = document.createElement("p");
-      status.textContent = player.is_kicked ? "STATUS: KICKED" : "STATUS: ACTIVE";
+      status.textContent = "STATUS: ACTIVE";
 
       const button = document.createElement("button");
       button.type = "button";
-      button.textContent = player.is_kicked ? "RESTORE PLAYER" : "KICK PLAYER";
+      button.textContent = "KICK PLAYER";
 
       button.addEventListener("click", async () => {
-        const kicked = !player.is_kicked;
-
-        if (!confirm(
-          kicked
-            ? `Do you really want to kick ${player.display_name}?`
-            : `Do you want to restore ${player.display_name}?`
-        )) return;
+        if (!confirm(`Do you really want to kick ${player.display_name}?`)) {
+          return;
+        }
 
         button.disabled = true;
 
@@ -653,7 +655,7 @@ async function loadAdminPlayers(adminToken) {
           await postJSON({
             action: "admin-player-status",
             playerId: player.id,
-            kicked
+            kicked: true
           }, adminToken);
 
           await loadAdminPlayers(adminToken);
@@ -666,6 +668,25 @@ async function loadAdminPlayers(adminToken) {
       card.append(name, points, photoInfo, status, button);
       container.appendChild(card);
     });
+
+    // KICKED PLAYERS
+    const kickedHeading = document.createElement("h3");
+    kickedHeading.textContent = "KICKED PLAYERS";
+    container.appendChild(kickedHeading);
+
+    if (!result.kickedPlayers?.length) {
+      const empty = document.createElement("p");
+      empty.textContent = "No kicked players.";
+      container.appendChild(empty);
+    } else {
+      result.kickedPlayers.forEach((player) => {
+        const name = document.createElement("p");
+        name.className = "ooc-muted";
+        name.textContent = player.name;
+        container.appendChild(name);
+      });
+    }
+
   } catch (error) {
     container.textContent = `Could not load players: ${error.message}`;
   }
