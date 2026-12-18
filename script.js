@@ -450,7 +450,10 @@ async function renderPlayerArea() {
       });
 
   } catch (error) {
-  if (error.code === "PLAYER_KICKED") {
+  if (
+  error.code === "PLAYER_KICKED" ||
+  error.message.toLowerCase().includes("kicked")
+) {
     panel.innerHTML = `
       <h2>ACCOUNT DISABLED</h2>
       <p>You have been kicked.</p>
