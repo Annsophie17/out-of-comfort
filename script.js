@@ -42,9 +42,14 @@ const api = async (body, options = {}) => {
 
   const result = await response.json();
 
-  if (!response.ok) {
-    throw new Error(result.error || "Something went wrong.");
-  }
+ if (!response.ok) {
+  const error = new Error(
+    result.message || result.error || "Something went wrong."
+  );
+
+  error.code = result.code || null;
+  throw error;
+}
 
   return result;
 };
@@ -444,15 +449,31 @@ async function renderPlayerArea() {
         photosContainer.appendChild(item);
       });
 
-    } catch (error) {
-      photosContainer.textContent =
-        `Could not load dashboard: ${error.message}`;
-    }
+  } catch (error) {
+  if (error.code === "PLAYER_KICKED") {
+    panel.innerHTML = `
+      <h2>ACCOUNT DISABLED</h2>
+      <p>You have been kicked.</p>
+      <p>Contact an admin to request a points restoration.</p>
+      <p>To start fresh, register again with a new player account.</p>
+      <a href="index.html">Register again</a>
+    `;
+
+    return false;
   }
 
-  await loadDashboard();
+  photosContainer.textContent =
+    `Could not load dashboard: ${error.message}`;
 
-  const form = panel.querySelector("#ooc-player-upload");
+  return true;
+} 
+  }
+
+  const dashboardLoaded = await loadDashboard();
+
+if (dashboardLoaded === false) return;
+
+const form = panel.querySelector("#ooc-player-upload");
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -478,6 +499,7 @@ async function renderPlayerArea() {
       status.textContent = "Photo submitted! Waiting for admin approval.";
       form.reset();
       await loadDashboard();
+      return true;
     } catch (error) {
       status.textContent = error.message;
     } finally {
